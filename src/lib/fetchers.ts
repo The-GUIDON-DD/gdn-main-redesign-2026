@@ -1,0 +1,139 @@
+import { z } from "zod";
+import { BASE_URL } from "./constants";
+import type { ArticleCardData, ArticleData, Author, MediaData } from "./types";
+import { NotFoundError } from "./types";
+import { plainText } from "./utils";
+
+const WPAuthorSchema = z.object({
+  term_id: z.number(),
+  display_name: z.string(),
+  slug: z.string(),
+});
+
+const WPArticleSummarySchema = z.object({
+  id: z.number(),
+  title: z.object({ rendered: z.string() }),
+  slug: z.string(),
+  authors: WPAuthorSchema.array().optional(),
+  categories: z.number().array(),
+  featured_media: z.number(),
+  date: z.iso.datetime({ local: true }),
+  excerpt: z.object({ rendered: z.string() }),
+});
+
+const WPArticleSchema = WPArticleSummarySchema.extend({
+  content: z.object({ rendered: z.string() }),
+});
+
+const WPMediaSchema = z.object({
+  source_url: z.string(),
+  alt_text: z.string(),
+  caption: z.object({ rendered: z.string() }),
+});
+
+type WPAuthorResponse = z.infer<typeof WPAuthorSchema>;
+type WPArticleSummaryResponse = z.infer<typeof WPArticleSummarySchema>;
+type WPArticleResponse = z.infer<typeof WPArticleSchema>;
+type WPMediaResponse = z.infer<typeof WPMediaSchema>;
+
+function wpAuthorToAuthor(author: WPAuthorResponse): Author {
+  return {
+    id: author.term_id,
+    slug: author.slug,
+    display_name: author.display_name,
+  };
+}
+
+export function wpArticleSummaryToCardData(
+  post: WPArticleSummaryResponse,
+): ArticleCardData {
+  return {
+    id: post.id,
+    title: plainText(post.title.rendered),
+    slug: post.slug,
+    authors: post.authors ? post.authors.map(wpAuthorToAuthor) : [],
+    featured_media: post.featured_media,
+    category: post.categories[0] ?? -1,
+    categories: post.categories,
+    pubDate: post.date,
+    excerpt: plainText(post.excerpt.rendered),
+  };
+}
+
+function wpArticleToArticleData(post: WPArticleResponse): ArticleData {
+  return {
+    ...wpArticleSummaryToCardData(post),
+    content: post.content.rendered,
+  };
+}
+
+const ARTICLE_FIELDS = [
+  "id",
+  "slug",
+  "date",
+  "title.rendered",
+  "content.rendered",
+  "excerpt.rendered",
+  "categories",
+  "authors",
+  "featured_media",
+];
+
+export const ARTICLE_CARD_FIELDS = [
+  "id",
+  "slug",
+  "date",
+  "title.rendered",
+  "excerpt.rendered",
+  "categories",
+  "authors",
+  "featured_media",
+];
+
+export async function retrieveMediaFromID(id: number): Promise<MediaData> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error(`Invalid media ID: ${id}`);
+  }
+
+  const mediaUrl = new URL(`${BASE_URL}/media/${id}`);
+  mediaUrl.searchParams.set("_fields", "source_url,alt_text,caption.rendered");
+
+  const response = await fetch(mediaUrl);
+  if (!response.ok) {
+    throw new Error(`Could not load media (${response.status})`);
+  }
+
+  const parsed: WPMediaResponse = WPMediaSchema.parse(await response.json());
+
+  return {
+    source_url: parsed.source_url,
+    alt_text: parsed.alt_text,
+    caption: plainText(parsed.caption.rendered),
+  };
+}
+
+export async function retrieveArticleFromSlug(
+  slug: string,
+): Promise<ArticleData> {
+  if (!slug.trim()) {
+    throw new Error("Article slug is required.");
+  }
+
+  const articleUrl = new URL(`${BASE_URL}/posts`);
+  articleUrl.searchParams.set("slug", slug);
+  articleUrl.searchParams.set("_fields", ARTICLE_FIELDS.join(","));
+
+  const response = await fetch(articleUrl);
+  if (!response.ok) {
+    throw new Error(`Could not load article (${response.status})`);
+  }
+
+  const parsedData: WPArticleResponse[] = WPArticleSchema.array().parse(
+    await response.json(),
+  );
+  if (parsedData.length === 0) {
+    throw new NotFoundError("Article not found.");
+  }
+
+  return wpArticleToArticleData(parsedData[0]);
+}
