@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { retrieveArticleFromSlug, retrieveMediaFromID } from "./fetchers";
-import { NotFoundError } from "./types";
+import {
+  retrieveArticleFromSlug,
+  retrieveMediaFromID,
+  retrieveOtherStaffArticles,
+  retrieveRelatedArticles,
+} from "./fetchers";
+import { NotFoundError, Section } from "./types";
 
 describe("retrieveMediaFromID", () => {
   beforeEach(() => {
@@ -166,5 +171,178 @@ describe("retrieveArticleFromSlug", () => {
       excerpt: "Test excerpt",
       content: "<p>Test content</p>",
     });
+  });
+});
+
+describe("retrieveRelatedArticles", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockArticle = {
+    id: 123,
+    category: Section.NEWS,
+  };
+
+  const mockApiRelatedPosts = [
+    {
+      id: 1,
+      title: { rendered: "Related 1" },
+      slug: "related-1",
+      authors: [],
+      categories: [Section.NEWS],
+      featured_media: 101,
+      date: "2023-10-02T10:00:00Z",
+      excerpt: { rendered: "<p>Excerpt 1</p>" },
+    },
+    {
+      id: 2,
+      title: { rendered: "Related 2" },
+      slug: "related-2",
+      authors: [],
+      categories: [Section.NEWS],
+      featured_media: 102,
+      date: "2023-10-03T10:00:00Z",
+      excerpt: { rendered: "<p>Excerpt 2</p>" },
+    },
+  ];
+
+  it("throws an error if article id or count is invalid before calling fetch", async () => {
+    await expect(
+      retrieveRelatedArticles({ ...mockArticle, id: 0 }),
+    ).rejects.toThrow("Invalid article ID: 0");
+    await expect(retrieveRelatedArticles(mockArticle, 0)).rejects.toThrow(
+      "Count must be greater than zero: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("omits the categories parameter if the category ID is not valid", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await retrieveRelatedArticles({ ...mockArticle, category: 99999 });
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.searchParams.get("categories")).toBeNull();
+  });
+
+  it("calls the WordPress API with the correct parameters when category is valid", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await retrieveRelatedArticles(mockArticle);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("categories")).toBe(String(Section.NEWS));
+    expect(calledUrl.searchParams.get("exclude")).toBe(String(mockArticle.id));
+    expect(calledUrl.searchParams.get("per_page")).toBe("3");
+    expect(calledUrl.searchParams.get("_fields")).toContain("excerpt.rendered");
+  });
+
+  it("returns mapped related articles on success", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockApiRelatedPosts,
+    } as Response);
+
+    const result = await retrieveRelatedArticles(mockArticle);
+
+    expect(result).toHaveLength(2);
+    expect(result[0].title).toBe("Related 1");
+    expect(result[0].excerpt).toBe("Excerpt 1");
+    expect(result.find((a) => a.id === mockArticle.id)).toBeUndefined();
+  });
+
+  it("throws an error if the fetch fails or returns non-ok", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("Network failure"));
+    await expect(retrieveRelatedArticles(mockArticle)).rejects.toThrow(
+      "Network failure",
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ message: "Server Error" }),
+    } as Response);
+    await expect(retrieveRelatedArticles(mockArticle)).rejects.toThrow(
+      "Could not load related articles (500)",
+    );
+  });
+});
+
+describe("retrieveOtherStaffArticles", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockArticle = {
+    id: 123,
+    categories: [Section.NEWS, Section.OPINION],
+  };
+
+  it("throws an error if article id or count is invalid before calling fetch", async () => {
+    await expect(
+      retrieveOtherStaffArticles({ ...mockArticle, id: -1 }),
+    ).rejects.toThrow("Invalid article ID: -1");
+    await expect(retrieveOtherStaffArticles(mockArticle, 0)).rejects.toThrow(
+      "Count must be greater than zero: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls the WordPress API with categories_exclude and exclude", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: 45,
+          title: { rendered: "Other Staff Story" },
+          slug: "other-staff-story",
+          authors: [],
+          categories: [Section.SPORTS],
+          featured_media: 200,
+          date: "2023-10-05T10:00:00Z",
+          excerpt: { rendered: "<p>Sports excerpt</p>" },
+        },
+      ],
+    } as Response);
+
+    const result = await retrieveOtherStaffArticles(mockArticle);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("categories_exclude")).toBe(
+      `${Section.NEWS},${Section.OPINION}`,
+    );
+    expect(calledUrl.searchParams.get("exclude")).toBe("123");
+    expect(calledUrl.searchParams.get("per_page")).toBe("3");
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("Other Staff Story");
+  });
+
+  it("throws an error if the fetch fails or returns non-ok", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("Network failure"));
+    await expect(retrieveOtherStaffArticles(mockArticle)).rejects.toThrow(
+      "Network failure",
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 502,
+      json: async () => ({ message: "Bad Gateway" }),
+    } as Response);
+    await expect(retrieveOtherStaffArticles(mockArticle)).rejects.toThrow(
+      "Could not load other staff articles (502)",
+    );
   });
 });

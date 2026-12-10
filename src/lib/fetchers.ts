@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BASE_URL } from "./constants";
+import { BASE_URL, sectionInfo } from "./constants";
 import type { ArticleCardData, ArticleData, Author, MediaData } from "./types";
 import { NotFoundError } from "./types";
 import { plainText } from "./utils";
@@ -136,4 +136,68 @@ export async function retrieveArticleFromSlug(
   }
 
   return wpArticleToArticleData(parsedData[0]);
+}
+
+function isValidSectionId(categoryId: number): boolean {
+  return Object.prototype.hasOwnProperty.call(sectionInfo, categoryId);
+}
+
+export async function retrieveRelatedArticles(
+  article: Pick<ArticleData, "id" | "category">,
+  count = 3,
+): Promise<ArticleCardData[]> {
+  if (!article.id || article.id <= 0) {
+    throw new Error(`Invalid article ID: ${article.id}`);
+  }
+  if (!Number.isInteger(count) || count <= 0) {
+    throw new Error(`Count must be greater than zero: ${count}`);
+  }
+
+  const url = new URL(`${BASE_URL}/posts`);
+  if (isValidSectionId(article.category)) {
+    url.searchParams.set("categories", String(article.category));
+  }
+  url.searchParams.set("exclude", String(article.id));
+  url.searchParams.set("per_page", String(count));
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load related articles (${response.status})`);
+  }
+
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+
+  return parsedData.map(wpArticleSummaryToCardData);
+}
+
+export async function retrieveOtherStaffArticles(
+  article: Pick<ArticleData, "id" | "categories">,
+  count = 3,
+): Promise<ArticleCardData[]> {
+  if (!article.id || article.id <= 0) {
+    throw new Error(`Invalid article ID: ${article.id}`);
+  }
+  if (!Number.isInteger(count) || count <= 0) {
+    throw new Error(`Count must be greater than zero: ${count}`);
+  }
+
+  const url = new URL(`${BASE_URL}/posts`);
+  if (article.categories.length > 0) {
+    url.searchParams.set("categories_exclude", article.categories.join(","));
+  }
+  url.searchParams.set("exclude", String(article.id));
+  url.searchParams.set("per_page", String(count));
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load other staff articles (${response.status})`);
+  }
+
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+
+  return parsedData.map(wpArticleSummaryToCardData);
 }
