@@ -34,22 +34,22 @@ Replace unvalidated WordPress REST API `fetch` and `swr` usage with Zod-validate
 - [x] Increment 4: Add `retrieveRelatedArticles` & `retrieveOtherStaffArticles` fetchers + tests
 - [x] Increment 5: Set up TanStack Query provider & query options
 - [x] Increment 6: Complete Article Page vertical slice (`ArticlePage`, `OtherArticleSection`, `ArticleCard`, `bylinesToP`)
-- [ ] Increment 7: Remove `swr` and legacy unvalidated `WPResponse` helpers
+- [x] Increment 7: Remove `swr` and legacy unvalidated `WPResponse` helpers
 
 ### Checkpoint: Vertical Slice Complete
 
-- [ ] `ArticlePage`, `OtherArticleSection`, and `ArticleCard` run end-to-end on Zod + TanStack Query, `swr` is removed, and tests/lint/build pass
+- [x] `ArticlePage`, `OtherArticleSection`, and `ArticleCard` run end-to-end on Zod + TanStack Query, `swr` is removed, and tests/lint/build pass
 
 ### Phase 2: Remaining WordPress REST Fetchers
 
 - [x] Increment 8: Port `retrieveCategoryPosts` & `retrieveHomeData` + unit tests
 - [x] Increment 9: Port `retrieveAuthorFromSlug` & `retrieveArticlesFromAuthor` + unit tests
-- [ ] Increment 10: Port `retrieveArticlesFromSearch` & `retrieveTagsFromSearch` + unit tests
+- [x] Increment 10: Port `retrieveArticlesFromSearch` & `retrieveTagsFromSearch` + unit tests
 
 ### Checkpoint: Complete
 
-- [ ] All 10 fetchers and unit test suites pass (`pnpm test:run`)
-- [ ] Typecheck (`npx tsc --noEmit`), lint (`pnpm lint`), and production build (`pnpm build`) succeed cleanly
+- [x] All 10 fetchers and unit test suites pass (`pnpm test:run`)
+- [x] Typecheck (`npx tsc --noEmit`), lint (`pnpm lint`), and production build (`pnpm build`) succeed cleanly
 
 ## Risks and Mitigations
 

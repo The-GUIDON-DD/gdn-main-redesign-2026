@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   retrieveArticleFromSlug,
   retrieveArticlesFromAuthor,
+  retrieveArticlesFromSearch,
   retrieveAuthorFromSlug,
   retrieveCategoryPosts,
   retrieveHomeData,
   retrieveMediaFromID,
   retrieveOtherStaffArticles,
   retrieveRelatedArticles,
+  retrieveTagsFromSearch,
 } from "./fetchers";
 import { NotFoundError, Section } from "./types";
 
@@ -630,6 +632,108 @@ describe("retrieveArticlesFromAuthor", () => {
     } as Response);
     await expect(retrieveArticlesFromAuthor(10, 0, 5)).rejects.toThrow(
       "Could not load author articles (500)",
+    );
+  });
+});
+
+describe("retrieveArticlesFromSearch", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockApiPosts = [
+    {
+      id: 1,
+      title: { rendered: "Search Result 1" },
+      slug: "search-1",
+      authors: [],
+      categories: [Section.NEWS],
+      featured_media: 100,
+      date: "2023-10-01T10:00:00Z",
+      excerpt: { rendered: "<p>Search excerpt</p>" },
+    },
+  ];
+
+  it("validates pageOffset and pageSize before calling fetch", async () => {
+    await expect(retrieveArticlesFromSearch("term", -1, 5)).rejects.toThrow(
+      "Offset must be non-negative: -1",
+    );
+    await expect(retrieveArticlesFromSearch("term", 0, 0)).rejects.toThrow(
+      "Page size must be greater than zero: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls the WordPress API with search term, orderby=relevance, and 1-indexed page", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "3" }),
+      json: async () => mockApiPosts,
+    } as Response);
+
+    const result = await retrieveArticlesFromSearch("ateneo", 1, 5);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("search")).toBe("ateneo");
+    expect(calledUrl.searchParams.get("orderby")).toBe("relevance");
+    expect(calledUrl.searchParams.get("page")).toBe("2");
+    expect(calledUrl.searchParams.get("per_page")).toBe("5");
+    expect(result.posts).toHaveLength(1);
+    expect(result.posts[0].title).toBe("Search Result 1");
+    expect(result.hasMore).toBe(true);
+  });
+
+  it("throws an error if fetch fails or response is not ok", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    } as Response);
+
+    await expect(retrieveArticlesFromSearch("ateneo", 0, 5)).rejects.toThrow(
+      "Could not load search results (500)",
+    );
+  });
+});
+
+describe("retrieveTagsFromSearch", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("calls the WordPress tags endpoint with hide_empty and returns mapped Tag[]", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [
+        { id: 1, name: "Basketball", slug: "basketball" },
+        { id: 2, name: "Football", slug: "football" },
+      ],
+    } as Response);
+
+    const result = await retrieveTagsFromSearch("ball");
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/tags")).toBe(true);
+    expect(calledUrl.searchParams.get("search")).toBe("ball");
+    expect(calledUrl.searchParams.get("hide_empty")).toBe("true");
+    expect(calledUrl.searchParams.get("per_page")).toBe("10");
+    expect(calledUrl.searchParams.get("_fields")).toBe("id,name,slug");
+    expect(result).toEqual([
+      { id: 1, name: "Basketball", slug: "basketball" },
+      { id: 2, name: "Football", slug: "football" },
+    ]);
+  });
+
+  it("throws an error when fetch fails or response is not ok", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+    } as Response);
+
+    await expect(retrieveTagsFromSearch("missing")).rejects.toThrow(
+      "Could not load tags (404)",
     );
   });
 });

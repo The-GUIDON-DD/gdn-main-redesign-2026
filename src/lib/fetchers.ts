@@ -7,6 +7,7 @@ import type {
   HomeData,
   MediaData,
   PostsPage,
+  Tag,
 } from "./types";
 import { NotFoundError } from "./types";
 import { plainText } from "./utils";
@@ -44,11 +45,18 @@ const WPMediaSchema = z.object({
   caption: z.object({ rendered: z.string() }),
 });
 
+const WPTagSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  slug: z.string(),
+});
+
 type WPAuthorResponse = z.infer<typeof WPAuthorSchema>;
 type WPAuthorEndpointResponse = z.infer<typeof WPAuthorEndpointSchema>;
 type WPArticleSummaryResponse = z.infer<typeof WPArticleSummarySchema>;
 type WPArticleResponse = z.infer<typeof WPArticleSchema>;
 type WPMediaResponse = z.infer<typeof WPMediaSchema>;
+type WPTagResponse = z.infer<typeof WPTagSchema>;
 
 function wpAuthorToAuthor(author: WPAuthorResponse): Author {
   return {
@@ -353,4 +361,65 @@ export async function retrieveArticlesFromAuthor(
     posts,
     hasMore: pageOffset < totalPages - 1,
   };
+}
+
+export async function retrieveArticlesFromSearch(
+  term: string,
+  pageOffset: number,
+  pageSize: number,
+): Promise<PostsPage> {
+  if (!Number.isInteger(pageOffset) || pageOffset < 0) {
+    throw new Error(`Offset must be non-negative: ${pageOffset}`);
+  }
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    throw new Error(`Page size must be greater than zero: ${pageSize}`);
+  }
+
+  const url = new URL(`${BASE_URL}/posts`);
+  url.searchParams.set("search", term);
+  url.searchParams.set("orderby", "relevance");
+  url.searchParams.set("page", String(pageOffset + 1));
+  url.searchParams.set("per_page", String(pageSize));
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load search results (${response.status})`);
+  }
+
+  const totalPages = parseInt(
+    response.headers.get("X-WP-TotalPages") || "0",
+    10,
+  );
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+  const posts = parsedData.map(wpArticleSummaryToCardData);
+
+  return {
+    posts: posts.slice(0, pageSize),
+    hasMore: pageOffset < totalPages - 1,
+  };
+}
+
+export async function retrieveTagsFromSearch(term: string): Promise<Tag[]> {
+  const url = new URL(`${BASE_URL}/tags`);
+  url.searchParams.set("search", term);
+  url.searchParams.set("hide_empty", "true");
+  url.searchParams.set("per_page", "10");
+  url.searchParams.set("_fields", "id,name,slug");
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load tags (${response.status})`);
+  }
+
+  const parsedData: WPTagResponse[] = WPTagSchema.array().parse(
+    await response.json(),
+  );
+
+  return parsedData.map((tag) => ({
+    id: tag.id,
+    name: tag.name,
+    slug: tag.slug,
+  }));
 }
