@@ -1,16 +1,24 @@
-import { Article } from "@/lib/types";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { mediaQueryOptions } from "@/lib/query-client";
+import { ArticleCardData } from "@/lib/types";
 import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 import Image from "next/image";
 
-export default function ArticleCard({ article }: { article: Article }) {
+const FALLBACK_IMAGE = "https://picsum.photos/350/200";
+
+export default function ArticleCard({ article }: { article: ArticleCardData }) {
+  const { data: media } = useQuery(mediaQueryOptions(article.featured_media));
+
   return (
     <article className="w-full font-sans h-[500px] relative">
       <section></section>
       <Image
-        src={article.featured_image_url ?? "https://picsum.photos/350/200"}
+        src={media?.source_url ?? FALLBACK_IMAGE}
         width={350}
         height={200}
-        alt="Article image"
+        alt={media?.alt_text || "Article image"}
         className="w-full my-4 h-[200px] object-cover"
       />
       <section>

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, plainText, plainTextFallback, pubDateLink } from "./utils";
+import {
+  bylinesToP,
+  formatDate,
+  plainText,
+  plainTextFallback,
+  pubDateLink,
+} from "./utils";
 
 describe("plainTextFallback", () => {
   it("strips script and style blocks", () => {
@@ -34,5 +40,27 @@ describe("formatDate and pubDateLink", () => {
     expect(pubDateLink(iso)).toBe("2025/03");
     expect(pubDateLink(new Date(iso))).toBe("2025/03");
     expect(formatDate(iso)).toContain("March 5 2025");
+  });
+});
+
+describe("bylinesToP", () => {
+  it("formats zero, one, two, and three authors from Author[]", () => {
+    expect(bylinesToP([])).toBe("");
+    expect(bylinesToP([{ id: 1, slug: "a", display_name: "Alice" }])).toContain(
+      "By <span class='font-bold text-[#1c4480]'>Alice</span>",
+    );
+    expect(
+      bylinesToP([
+        { id: 1, slug: "a", display_name: "Alice" },
+        { id: 2, slug: "b", display_name: "Bob" },
+      ]),
+    ).toContain("Alice</span> and <span");
+    expect(
+      bylinesToP([
+        { id: 1, slug: "a", display_name: "Alice" },
+        { id: 2, slug: "b", display_name: "Bob" },
+        { id: 3, slug: "c", display_name: "Charlie" },
+      ]),
+    ).toContain(", and <span");
   });
 });

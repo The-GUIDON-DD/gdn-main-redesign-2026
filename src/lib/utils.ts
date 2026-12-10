@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import dayjs from "dayjs";
-import { Section, WPResponse, Article } from "./types";
+import { Section, WPResponse, Article, Author } from "./types";
 import { sectionInfo } from "./constants";
 import Chip from "@/components/chip";
 
@@ -13,22 +13,23 @@ function wrapAuthorInSpans(author: string) {
   return "<span class='font-bold text-[#1c4480]'>" + author + "</span>";
 }
 
-export function bylinesToP(authors: string[]) {
-  if (authors.length == 0) return "";
-  if (authors.length == 1) return "By " + wrapAuthorInSpans(authors[0]);
-  if (authors.length == 2)
+export function bylinesToP(authors: Author[]) {
+  const names = authors.map((author) => author.display_name);
+  if (names.length === 0) return "";
+  if (names.length === 1) return "By " + wrapAuthorInSpans(names[0]);
+  if (names.length === 2)
     return (
       "By " +
-      wrapAuthorInSpans(authors[0]) +
+      wrapAuthorInSpans(names[0]) +
       " and " +
-      wrapAuthorInSpans(authors[1])
+      wrapAuthorInSpans(names[1])
     );
   else {
     return (
       "By " +
-      authors.slice(0, -1).map(wrapAuthorInSpans).join(", ") +
+      names.slice(0, -1).map(wrapAuthorInSpans).join(", ") +
       ", and " +
-      wrapAuthorInSpans(authors[authors.length - 1])
+      wrapAuthorInSpans(names[names.length - 1])
     );
   }
 }

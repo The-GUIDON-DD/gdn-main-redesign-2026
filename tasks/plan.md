@@ -32,8 +32,8 @@ Replace unvalidated WordPress REST API `fetch` and `swr` usage with Zod-validate
 - [x] Increment 2: Add domain types (`Author`, `MediaData`, `NotFoundError`, `PostsPage`, `HomeData`) & `plainText` utilities + tests
 - [x] Increment 3: Core WP Zod schemas + `retrieveArticleFromSlug` & `retrieveMediaFromID` fetchers + tests
 - [x] Increment 4: Add `retrieveRelatedArticles` & `retrieveOtherStaffArticles` fetchers + tests
-- [ ] Increment 5: Set up TanStack Query provider & query options
-- [ ] Increment 6: Complete Article Page vertical slice (`ArticlePage`, `OtherArticleSection`, `ArticleCard`, `bylinesToP`)
+- [x] Increment 5: Set up TanStack Query provider & query options
+- [x] Increment 6: Complete Article Page vertical slice (`ArticlePage`, `OtherArticleSection`, `ArticleCard`, `bylinesToP`)
 - [ ] Increment 7: Remove `swr` and legacy unvalidated `WPResponse` helpers
 
 ### Checkpoint: Vertical Slice Complete
