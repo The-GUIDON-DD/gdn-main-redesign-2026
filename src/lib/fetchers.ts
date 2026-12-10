@@ -17,6 +17,12 @@ const WPAuthorSchema = z.object({
   slug: z.string(),
 });
 
+const WPAuthorEndpointSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  slug: z.string(),
+});
+
 const WPArticleSummarySchema = z.object({
   id: z.number(),
   title: z.object({ rendered: z.string() }),
@@ -39,6 +45,7 @@ const WPMediaSchema = z.object({
 });
 
 type WPAuthorResponse = z.infer<typeof WPAuthorSchema>;
+type WPAuthorEndpointResponse = z.infer<typeof WPAuthorEndpointSchema>;
 type WPArticleSummaryResponse = z.infer<typeof WPArticleSummarySchema>;
 type WPArticleResponse = z.infer<typeof WPArticleSchema>;
 type WPMediaResponse = z.infer<typeof WPMediaSchema>;
@@ -274,5 +281,76 @@ export async function retrieveHomeData(): Promise<HomeData> {
   return {
     hero: articles[0],
     latest: articles.slice(1),
+  };
+}
+
+export async function retrieveAuthorFromSlug(slug: string): Promise<Author> {
+  if (!slug.trim()) {
+    throw new Error("Author slug is required.");
+  }
+
+  const url = new URL(`${BASE_URL}/ppma_author`);
+  url.searchParams.set("slug", slug);
+  url.searchParams.set("_fields", "id,name,slug");
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load author (${response.status})`);
+  }
+
+  const parsedData: WPAuthorEndpointResponse[] =
+    WPAuthorEndpointSchema.array().parse(await response.json());
+  if (parsedData.length === 0) {
+    throw new NotFoundError("Author not found.");
+  }
+
+  const author = parsedData[0];
+  return {
+    id: author.id,
+    display_name: author.name,
+    slug: author.slug,
+  };
+}
+
+export async function retrieveArticlesFromAuthor(
+  authorId: number,
+  pageOffset: number,
+  pageSize: number,
+): Promise<PostsPage> {
+  if (!Number.isInteger(authorId) || authorId <= 0) {
+    throw new Error(`Invalid author ID: ${authorId}`);
+  }
+  if (!Number.isInteger(pageOffset) || pageOffset < 0) {
+    throw new Error(`Offset must be non-negative: ${pageOffset}`);
+  }
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    throw new Error(`Page size must be greater than zero: ${pageSize}`);
+  }
+
+  const url = new URL(`${BASE_URL}/posts`);
+  // Uses PublishPress Authors Plugin (`ppma_author` query param).
+  url.searchParams.set("ppma_author", String(authorId));
+  url.searchParams.set("orderby", "date");
+  url.searchParams.set("order", "desc");
+  url.searchParams.set("page", String(pageOffset + 1));
+  url.searchParams.set("per_page", String(pageSize));
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load author articles (${response.status})`);
+  }
+
+  const totalPages = parseInt(
+    response.headers.get("X-WP-TotalPages") || "0",
+    10,
+  );
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+  const posts = parsedData.map(wpArticleSummaryToCardData);
+
+  return {
+    posts,
+    hasMore: pageOffset < totalPages - 1,
   };
 }

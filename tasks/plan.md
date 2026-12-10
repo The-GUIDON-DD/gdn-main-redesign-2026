@@ -43,7 +43,7 @@ Replace unvalidated WordPress REST API `fetch` and `swr` usage with Zod-validate
 ### Phase 2: Remaining WordPress REST Fetchers
 
 - [x] Increment 8: Port `retrieveCategoryPosts` & `retrieveHomeData` + unit tests
-- [ ] Increment 9: Port `retrieveAuthorFromSlug` & `retrieveArticlesFromAuthor` + unit tests
+- [x] Increment 9: Port `retrieveAuthorFromSlug` & `retrieveArticlesFromAuthor` + unit tests
 - [ ] Increment 10: Port `retrieveArticlesFromSearch` & `retrieveTagsFromSearch` + unit tests
 
 ### Checkpoint: Complete

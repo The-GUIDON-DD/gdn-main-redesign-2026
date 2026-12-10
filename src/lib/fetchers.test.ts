@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   retrieveArticleFromSlug,
+  retrieveArticlesFromAuthor,
+  retrieveAuthorFromSlug,
   retrieveCategoryPosts,
   retrieveHomeData,
   retrieveMediaFromID,
@@ -496,6 +498,138 @@ describe("retrieveHomeData", () => {
     } as Response);
     await expect(retrieveHomeData()).rejects.toThrow(
       "Could not load latest articles (503)",
+    );
+  });
+});
+
+describe("retrieveAuthorFromSlug", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("throws an error for an empty slug before calling fetch", async () => {
+    await expect(retrieveAuthorFromSlug("  ")).rejects.toThrow(
+      "Author slug is required.",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls the WordPress ppma_author endpoint and returns Author", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: 10, name: "Jane Doe", slug: "jane-doe" }],
+    } as Response);
+
+    const result = await retrieveAuthorFromSlug("jane-doe");
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/ppma_author")).toBe(true);
+    expect(calledUrl.searchParams.get("slug")).toBe("jane-doe");
+    expect(calledUrl.searchParams.get("_fields")).toBe("id,name,slug");
+    expect(result).toEqual({
+      id: 10,
+      display_name: "Jane Doe",
+      slug: "jane-doe",
+    });
+  });
+
+  it("throws NotFoundError when no author is found", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+
+    await expect(retrieveAuthorFromSlug("missing")).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+
+  it("throws an error on network failure, non-ok response, or invalid payload", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("Network failure"));
+    await expect(retrieveAuthorFromSlug("jane-doe")).rejects.toThrow(
+      "Network failure",
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+    } as Response);
+    await expect(retrieveAuthorFromSlug("jane-doe")).rejects.toThrow(
+      "Could not load author (404)",
+    );
+  });
+});
+
+describe("retrieveArticlesFromAuthor", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockApiPosts = [
+    {
+      id: 1,
+      title: { rendered: "Author Post 1" },
+      slug: "author-post-1",
+      authors: [{ term_id: 10, display_name: "Author 1", slug: "author-1" }],
+      categories: [Section.NEWS],
+      featured_media: 100,
+      date: "2023-10-01T10:00:00Z",
+      excerpt: { rendered: "<p>Excerpt 1</p>" },
+    },
+  ];
+
+  it("validates authorId, pageOffset, and pageSize before calling fetch", async () => {
+    await expect(retrieveArticlesFromAuthor(0, 0, 2)).rejects.toThrow(
+      "Invalid author ID: 0",
+    );
+    await expect(retrieveArticlesFromAuthor(10, -1, 2)).rejects.toThrow(
+      "Offset must be non-negative: -1",
+    );
+    await expect(retrieveArticlesFromAuthor(10, 0, 0)).rejects.toThrow(
+      "Page size must be greater than zero: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls the WordPress API with ppma_author and 1-indexed page", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "2" }),
+      json: async () => mockApiPosts,
+    } as Response);
+
+    const result = await retrieveArticlesFromAuthor(10, 0, 5);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("ppma_author")).toBe("10");
+    expect(calledUrl.searchParams.get("page")).toBe("1");
+    expect(calledUrl.searchParams.get("per_page")).toBe("5");
+    expect(result.posts).toHaveLength(1);
+    expect(result.posts[0].title).toBe("Author Post 1");
+    expect(result.hasMore).toBe(true);
+  });
+
+  it("sets hasMore to false on the last page and throws on fetch/HTTP error", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "1" }),
+      json: async () => mockApiPosts,
+    } as Response);
+
+    const result = await retrieveArticlesFromAuthor(10, 0, 5);
+    expect(result.hasMore).toBe(false);
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    } as Response);
+    await expect(retrieveArticlesFromAuthor(10, 0, 5)).rejects.toThrow(
+      "Could not load author articles (500)",
     );
   });
 });
