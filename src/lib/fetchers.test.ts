@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   retrieveArticleFromSlug,
+  retrieveCategoryPosts,
+  retrieveHomeData,
   retrieveMediaFromID,
   retrieveOtherStaffArticles,
   retrieveRelatedArticles,
@@ -343,6 +345,157 @@ describe("retrieveOtherStaffArticles", () => {
     } as Response);
     await expect(retrieveOtherStaffArticles(mockArticle)).rejects.toThrow(
       "Could not load other staff articles (502)",
+    );
+  });
+});
+
+describe("retrieveCategoryPosts", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockApiPosts = [
+    {
+      id: 1,
+      title: { rendered: "Post 1" },
+      slug: "post-1",
+      authors: [{ term_id: 10, display_name: "Author 1", slug: "author-1" }],
+      categories: [Section.NEWS],
+      featured_media: 100,
+      date: "2023-10-01T10:00:00Z",
+      excerpt: { rendered: "<p>Excerpt 1</p>" },
+    },
+    {
+      id: 2,
+      title: { rendered: "Post 2" },
+      slug: "post-2",
+      authors: [{ term_id: 10, display_name: "Author 1", slug: "author-1" }],
+      categories: [Section.NEWS],
+      featured_media: 101,
+      date: "2023-10-02T10:00:00Z",
+      excerpt: { rendered: "<p>Excerpt 2</p>" },
+    },
+  ];
+
+  it("throws an error for an invalid category ID, negative offset, or non-positive page size before calling fetch", async () => {
+    await expect(retrieveCategoryPosts(99999, 0, 2)).rejects.toThrow(
+      "Invalid category ID: 99999",
+    );
+    await expect(retrieveCategoryPosts(Section.NEWS, -1, 2)).rejects.toThrow(
+      "Offset must be non-negative: -1",
+    );
+    await expect(retrieveCategoryPosts(Section.NEWS, 0, 0)).rejects.toThrow(
+      "Page size must be greater than zero: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls the WordPress API with 1-indexed page parameter and category ID", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "1" }),
+      json: async () => [],
+    } as Response);
+
+    await retrieveCategoryPosts(Section.NEWS, 1, 6);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("categories")).toBe(String(Section.NEWS));
+    expect(calledUrl.searchParams.get("page")).toBe("2");
+    expect(calledUrl.searchParams.get("per_page")).toBe("6");
+  });
+
+  it("returns posts and calculates hasMore from X-WP-TotalPages", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "2" }),
+      json: async () => mockApiPosts,
+    } as Response);
+
+    const firstPage = await retrieveCategoryPosts(Section.NEWS, 0, 2);
+    expect(firstPage.posts).toHaveLength(2);
+    expect(firstPage.posts[0].title).toBe("Post 1");
+    expect(firstPage.hasMore).toBe(true);
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "X-WP-TotalPages": "2" }),
+      json: async () => mockApiPosts,
+    } as Response);
+
+    const lastPage = await retrieveCategoryPosts(Section.NEWS, 1, 2);
+    expect(lastPage.hasMore).toBe(false);
+  });
+
+  it("throws an error if the fetch fails or returns non-ok", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("Network failure"));
+    await expect(retrieveCategoryPosts(Section.NEWS, 0, 2)).rejects.toThrow(
+      "Network failure",
+    );
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    } as Response);
+    await expect(retrieveCategoryPosts(Section.NEWS, 0, 2)).rejects.toThrow(
+      "Could not load articles (500)",
+    );
+  });
+});
+
+describe("retrieveHomeData", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  it("requests 7 latest posts and splits them into hero and latest", async () => {
+    const mockPosts = Array.from({ length: 7 }, (_, i) => ({
+      id: i + 1,
+      title: { rendered: `Story ${i + 1}` },
+      slug: `story-${i + 1}`,
+      authors: [],
+      categories: [Section.NEWS],
+      featured_media: 100 + i,
+      date: "2023-10-01T10:00:00Z",
+      excerpt: { rendered: `<p>Excerpt ${i + 1}</p>` },
+    }));
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockPosts,
+    } as Response);
+
+    const result = await retrieveHomeData();
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
+    expect(calledUrl.searchParams.get("per_page")).toBe("7");
+    expect(calledUrl.searchParams.get("orderby")).toBe("date");
+    expect(calledUrl.searchParams.get("order")).toBe("desc");
+    expect(result.hero.title).toBe("Story 1");
+    expect(result.latest).toHaveLength(6);
+    expect(result.latest[0].title).toBe("Story 2");
+  });
+
+  it("throws an error when no posts are returned or fetch fails", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    } as Response);
+    await expect(retrieveHomeData()).rejects.toThrow("No posts found.");
+
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+    } as Response);
+    await expect(retrieveHomeData()).rejects.toThrow(
+      "Could not load latest articles (503)",
     );
   });
 });

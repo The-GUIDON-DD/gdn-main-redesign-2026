@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { BASE_URL, sectionInfo } from "./constants";
-import type { ArticleCardData, ArticleData, Author, MediaData } from "./types";
+import type {
+  ArticleCardData,
+  ArticleData,
+  Author,
+  HomeData,
+  MediaData,
+  PostsPage,
+} from "./types";
 import { NotFoundError } from "./types";
 import { plainText } from "./utils";
 
@@ -200,4 +207,72 @@ export async function retrieveOtherStaffArticles(
     WPArticleSummarySchema.array().parse(await response.json());
 
   return parsedData.map(wpArticleSummaryToCardData);
+}
+
+export async function retrieveCategoryPosts(
+  categoryId: number,
+  pageOffset: number,
+  pageSize: number,
+): Promise<PostsPage> {
+  if (!isValidSectionId(categoryId)) {
+    throw new Error(`Invalid category ID: ${categoryId}`);
+  }
+  if (!Number.isInteger(pageOffset) || pageOffset < 0) {
+    throw new Error(`Offset must be non-negative: ${pageOffset}`);
+  }
+  if (!Number.isInteger(pageSize) || pageSize <= 0) {
+    throw new Error(`Page size must be greater than zero: ${pageSize}`);
+  }
+
+  const url = new URL(`${BASE_URL}/posts`);
+  url.searchParams.set("categories", String(categoryId));
+  url.searchParams.set("orderby", "date");
+  url.searchParams.set("order", "desc");
+  url.searchParams.set("page", String(pageOffset + 1));
+  url.searchParams.set("per_page", String(pageSize));
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load articles (${response.status})`);
+  }
+
+  const totalPages = parseInt(
+    response.headers.get("X-WP-TotalPages") || "0",
+    10,
+  );
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+  const posts = parsedData.map(wpArticleSummaryToCardData);
+
+  return {
+    posts: posts.slice(0, pageSize),
+    hasMore: pageOffset < totalPages - 1,
+  };
+}
+
+export async function retrieveHomeData(): Promise<HomeData> {
+  const url = new URL(`${BASE_URL}/posts`);
+  url.searchParams.set("per_page", "7");
+  url.searchParams.set("orderby", "date");
+  url.searchParams.set("order", "desc");
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load latest articles (${response.status})`);
+  }
+
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+  if (parsedData.length === 0) {
+    throw new Error("No posts found.");
+  }
+
+  const articles = parsedData.map(wpArticleSummaryToCardData);
+
+  return {
+    hero: articles[0],
+    latest: articles.slice(1),
+  };
 }
