@@ -38,7 +38,30 @@ export function printTwoDigit(num: number) {
   return num.toString();
 }
 
-export function formatDate(date: Date) {
+export function plainTextFallback(html: string) {
+  let result = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+
+  let previous: string;
+  do {
+    previous = result;
+    result = result.replace(/<([a-zA-Z0-9-]+)[^>]*>([\s\S]*?)<\/\1>/gi, " $2 ");
+  } while (result !== previous);
+
+  return result.replace(/\s+,/g, ",").trim().replace(/\s+/g, " ");
+}
+
+export function plainText(html: string) {
+  if (typeof DOMParser === "undefined") {
+    return plainTextFallback(html);
+  }
+
+  const document = new DOMParser().parseFromString(html, "text/html");
+  return document.body.textContent?.trim() ?? "";
+}
+
+export function formatDate(date: Date | string) {
   const dateString = dayjs(date).format("MMMM D YYYY");
   const timeString = dayjs(date).format("hh:mm A");
   return (
@@ -50,7 +73,7 @@ export function formatDate(date: Date) {
   );
 }
 
-export function pubDateLink(date: Date) {
+export function pubDateLink(date: Date | string) {
   return dayjs(date).format("YYYY/MM");
 }
 

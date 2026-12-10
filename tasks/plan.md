@@ -28,7 +28,7 @@ Replace unvalidated WordPress REST API `fetch` and `swr` usage with Zod-validate
 ### Phase 1: Foundation & Vertical Slice
 
 - [x] Step 1: Write `tasks/plan.md` and `tasks/todo.md`
-- [ ] Increment 1: Install `zod`, `@tanstack/react-query`, and configure Vitest
+- [x] Increment 1: Install `zod`, `@tanstack/react-query`, and configure Vitest
 - [ ] Increment 2: Add domain types (`Author`, `MediaData`, `NotFoundError`, `PostsPage`, `HomeData`) & `plainText` utilities + tests
 - [ ] Increment 3: Core WP Zod schemas + `retrieveArticleFromSlug` & `retrieveMediaFromID` fetchers + tests
 - [ ] Increment 4: Add `retrieveRelatedArticles` & `retrieveOtherStaffArticles` fetchers + tests

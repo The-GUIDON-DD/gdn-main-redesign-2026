@@ -9,12 +9,12 @@
 **Description:** Install runtime validation/query packages and configure Vitest for Next.js 16 with TypeScript path alias resolution.
 **Acceptance criteria:**
 
-- [ ] `zod` and `@tanstack/react-query` added to `dependencies`
-- [ ] `vitest`, `@vitejs/plugin-react`, `jsdom`, `vite-tsconfig-paths`, `@testing-library/react`, and `@testing-library/dom` added to `devDependencies`
-- [ ] `vitest.config.mts` configured and `"test"` / `"test:run"` scripts added to `package.json`
+- [x] `zod` and `@tanstack/react-query` added to `dependencies`
+- [x] `vitest`, `@vitejs/plugin-react`, `jsdom`, `vite-tsconfig-paths`, `@testing-library/react`, and `@testing-library/dom` added to `devDependencies`
+- [x] `vitest.config.mts` configured and `"test"` / `"test:run"` scripts added to `package.json`
       **Verification:**
-- [ ] `npx tsc --noEmit`
-- [ ] `pnpm lint`
+- [x] `npx tsc --noEmit` (noted pre-existing `TS5097` in `src/app/layout.tsx` line 1)
+- [x] `pnpm lint` (0 errors)
       **Dependencies:** None
       **Files likely touched:** `package.json`, `pnpm-lock.yaml`, `vitest.config.mts`
       **Estimated scope:** Small (3 files)
