@@ -1,17 +1,15 @@
-import Image from "next/image";
-import TitleLine from "@/components/title-line";
-import { BASE_URL } from "@/lib/constants";
-import { FaFacebook, FaXTwitter, FaInstagram } from "react-icons/fa6";
-import styles from "@/styles/article.module.css";
-import { Suspense } from "react";
+import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
+import { notFound, redirect } from "next/navigation";
+import ArticleContent from "@/components/article/article-content";
 import {
-  bylinesToP,
-  chipFromCategory,
-  formatDate,
-  printTwoDigit,
-} from "@/lib/utils";
-import { redirect } from "next/navigation";
-import OtherArticleSection from "@/components/article/other-article-section";
+  articleQueryOptions,
+  getQueryClient,
+  mediaQueryOptions,
+  otherStaffArticlesQueryOptions,
+  relatedArticlesQueryOptions,
+} from "@/lib/query-client";
+import { NotFoundError } from "@/lib/types";
+import { printTwoDigit } from "@/lib/utils";
 
 export default async function ArticlePage({
   params,
@@ -19,18 +17,19 @@ export default async function ArticlePage({
   params: Promise<{ year: string; month: string; slug: string }>;
 }) {
   const { year, month, slug } = await params;
-  const articleUrl = `${BASE_URL}/posts?slug=${slug}`;
-  const articleData = await fetch(articleUrl).then((res) => res.json());
-  const relatedUrl = `${BASE_URL}/posts?categories=${articleData ? articleData[0].categories[0] : "0"}&exclude=${articleData[0].id}&per_page=3`;
-  const othersUrl = `${BASE_URL}/posts?categories_exclude=${articleData ? articleData[0].categories.join(",") : "0"}&per_page=3`;
-  const rawHTML = !articleData
-    ? `<p>Your raw HTML here</p>`
-    : articleData[0].content.rendered;
+  const queryClient = getQueryClient();
 
-  const photographer =
-    articleData[0].yoast_head_json.schema["@graph"][2].captionarticle;
-  const date = new Date(articleData[0].date);
-  const categories = articleData[0].categories;
+  let article;
+  try {
+    article = await queryClient.query(articleQueryOptions(slug));
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      notFound();
+    }
+    throw error;
+  }
+
+  const date = new Date(article.pubDate);
 
   if (
     printTwoDigit(date.getMonth() + 1) !== month ||
@@ -40,82 +39,35 @@ export default async function ArticlePage({
       `/${date.getFullYear()}/${printTwoDigit(date.getMonth() + 1)}/${slug}`,
     );
   }
+
+  const sectionSummary = {
+    id: article.id,
+    category: article.category,
+    categories: article.categories,
+  };
+
+  const prefetchPromises: Promise<unknown>[] = [
+    queryClient
+      .query(relatedArticlesQueryOptions(sectionSummary))
+      .catch(() => null),
+    queryClient
+      .query(otherStaffArticlesQueryOptions(sectionSummary))
+      .catch(() => null),
+  ];
+
+  if (article.featured_media > 0) {
+    prefetchPromises.push(
+      queryClient
+        .query(mediaQueryOptions(article.featured_media))
+        .catch(() => null),
+    );
+  }
+
+  await Promise.all(prefetchPromises);
+
   return (
-    <main className="flex flex-col flex-nowrap items-stretch py-8 px-[20%]">
-      <section className="flex flex-row gap-2 pb-2">
-        {categories.map((catID: number) => (
-          <div key={catID}>{chipFromCategory(catID)}</div>
-        ))}
-      </section>
-      <section className="pb-4 pt-6 border-y border-black flex flex-col">
-        <h1 className="font-tiempos-headline text-5xl font-bold text-[#101212]">
-          {articleData[0].title.rendered}
-        </h1>
-        <section className="flex justify-between mt-3">
-          <section>
-            <p
-              className="p-0 m-0"
-              dangerouslySetInnerHTML={{
-                __html: bylinesToP(
-                  articleData[0].authors.map(
-                    (author: { display_name: string; [ak: string]: unknown }) =>
-                      author.display_name,
-                  ),
-                ),
-              }}
-            />
-            <p
-              className="p-0 m-0 text-[#4c4c4e]"
-              dangerouslySetInnerHTML={{
-                __html: formatDate(new Date(articleData[0].date)),
-              }}
-            />
-          </section>
-          <section className="flex items-center gap-2">
-            <p>Share to: </p>
-            <a href="#">
-              <FaFacebook color="#1c4480" />
-            </a>
-            <a href="#">
-              <FaXTwitter color="#1c4480" />
-            </a>
-            <a href="#">
-              <FaInstagram color="#1c4480" />
-            </a>
-          </section>
-        </section>
-      </section>
-      <section className="flex flex-col flex-nowrap items-stretch mt-4 border-black border-b pb-4 mb-8">
-        <Image
-          src={articleData[0].featured_image_url}
-          width={1000}
-          height={550}
-          className="w-full"
-          alt="Article image"
-        />
-        {photographer && (
-          <p className="text-[#4c4c4e] mt-1">
-            Photo by{" "}
-            <span className="font-bold">
-              {articleData[0].yoast_head_json.schema["@graph"][2].caption.slice(
-                "Photo by ".length,
-              )}
-            </span>
-          </p>
-        )}
-      </section>
-      <section
-        className={`my-4 ${styles.articleSection}`}
-        dangerouslySetInnerHTML={{ __html: rawHTML }}
-      />
-      <TitleLine title="Related Articles" />
-      <Suspense fallback={<p>Loading...</p>}>
-        <OtherArticleSection link={relatedUrl} />
-      </Suspense>
-      <TitleLine title="From Other Staffs" />
-      <Suspense fallback={<p>Loading...</p>}>
-        <OtherArticleSection link={othersUrl} />
-      </Suspense>
-    </main>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <ArticleContent slug={slug} />
+    </HydrationBoundary>
   );
 }

@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import dayjs from "dayjs";
-import { Section, WPResponse, Article } from "./types";
+import { Section, Author } from "./types";
 import { sectionInfo } from "./constants";
 import Chip from "@/components/chip";
 
@@ -13,22 +13,23 @@ function wrapAuthorInSpans(author: string) {
   return "<span class='font-bold text-[#1c4480]'>" + author + "</span>";
 }
 
-export function bylinesToP(authors: string[]) {
-  if (authors.length == 0) return "";
-  if (authors.length == 1) return "By " + wrapAuthorInSpans(authors[0]);
-  if (authors.length == 2)
+export function bylinesToP(authors: Author[]) {
+  const names = authors.map((author) => author.display_name);
+  if (names.length === 0) return "";
+  if (names.length === 1) return "By " + wrapAuthorInSpans(names[0]);
+  if (names.length === 2)
     return (
       "By " +
-      wrapAuthorInSpans(authors[0]) +
+      wrapAuthorInSpans(names[0]) +
       " and " +
-      wrapAuthorInSpans(authors[1])
+      wrapAuthorInSpans(names[1])
     );
   else {
     return (
       "By " +
-      authors.slice(0, -1).map(wrapAuthorInSpans).join(", ") +
+      names.slice(0, -1).map(wrapAuthorInSpans).join(", ") +
       ", and " +
-      wrapAuthorInSpans(authors[authors.length - 1])
+      wrapAuthorInSpans(names[names.length - 1])
     );
   }
 }
@@ -38,7 +39,30 @@ export function printTwoDigit(num: number) {
   return num.toString();
 }
 
-export function formatDate(date: Date) {
+export function plainTextFallback(html: string) {
+  let result = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+
+  let previous: string;
+  do {
+    previous = result;
+    result = result.replace(/<([a-zA-Z0-9-]+)[^>]*>([\s\S]*?)<\/\1>/gi, " $2 ");
+  } while (result !== previous);
+
+  return result.replace(/\s+,/g, ",").trim().replace(/\s+/g, " ");
+}
+
+export function plainText(html: string) {
+  if (typeof DOMParser === "undefined") {
+    return plainTextFallback(html);
+  }
+
+  const document = new DOMParser().parseFromString(html, "text/html");
+  return document.body.textContent?.trim() ?? "";
+}
+
+export function formatDate(date: Date | string) {
   const dateString = dayjs(date).format("MMMM D YYYY");
   const timeString = dayjs(date).format("hh:mm A");
   return (
@@ -50,7 +74,7 @@ export function formatDate(date: Date) {
   );
 }
 
-export function pubDateLink(date: Date) {
+export function pubDateLink(date: Date | string) {
   return dayjs(date).format("YYYY/MM");
 }
 
@@ -67,22 +91,4 @@ export function chipFromCategory(catID: number) {
 
   // TODO: fetch category name and color from API if not in Section enum
   return null;
-}
-
-export function JSONFetcher<T>(url: string): Promise<T> {
-  return fetch(url).then((res) => res.json());
-}
-
-export function WPResponseToArticle(wpRes: WPResponse): Article {
-  return {
-    id: wpRes.id,
-    categories: wpRes.categories,
-    title: wpRes.title.rendered,
-    pubDate: new Date(wpRes.date),
-    excerpt: wpRes.yoast_head_json.og_description,
-    authors: wpRes.authors.map((author) => author.display_name),
-    featured_image_url: wpRes.featured_image_url,
-    featured_image_caption: wpRes.yoast_head_json.schema["@graph"][2].caption,
-    slug: wpRes.slug,
-  };
 }
