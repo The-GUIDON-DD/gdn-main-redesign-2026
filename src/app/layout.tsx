@@ -1,6 +1,6 @@
-import TitleLine from "../components/title-line.tsx";
+import TitleLine from "../components/title-line";
 import type { Metadata } from "next";
-import { MenuIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { FaFacebook, FaXTwitter, FaInstagram } from "react-icons/fa6";
 import {
   roboto,
@@ -26,6 +26,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import SideBar from "@/components/sidebar";
+import QueryProvider from "@/components/query-provider";
 
 export const metadata: Metadata = {
   title: "The GUIDON",
@@ -147,7 +148,7 @@ export default function RootLayout({
             </NavigationMenuList>
           </NavigationMenu>
         </header>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
         <section className="w-full flex flex-col md:flex-row md:px-[10%] md:pt-10 font-chivo">
           <form className="basis-3/5 flex flex-col gap-3 bg-(--light-gray) p-6 md:shadow-[0_0_4px_2px_rgba(0,0,0,0.16)]">
             <TitleLine title={"Tell Us What You Think!"} />
