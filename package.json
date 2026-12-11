@@ -8,7 +8,6 @@
     "start": "next start",
     "test": "vitest",
     "test:run": "vitest run",
-    "prepare": "husky",
     "knip": "knip",
     "typecheck": "tsc",
     "format": "pnpm biome format --write ./",
