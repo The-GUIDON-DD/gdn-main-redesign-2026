@@ -7,21 +7,21 @@ import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 import Image from "next/image";
 
 const FALLBACK_IMAGE = "https://picsum.photos/350/200";
+type ARTICLECARD_VARIANTS = "horizontal" | "vertical";
 
-export default function ArticleCard({ article }: { article: ArticleCardData }) {
+export default function ArticleCard({ article, variant = "vertical" }: { article: ArticleCardData, variant: ARTICLECARD_VARIANTS }) {
   const { data: media } = useQuery(mediaQueryOptions(article.featured_media));
 
   return (
-    <article className="w-full font-sans h-[500px] relative">
-      <section></section>
+    <article className={`w-full font-sans ${variant === "horizontal" ? "h-[300px]" : "h-[500px]"} relative ${variant === "horizontal" && "columns-2"}`}>
       <Image
         src={media?.source_url ?? FALLBACK_IMAGE}
         width={350}
         height={200}
         alt={media?.alt_text || "Article image"}
-        className="w-full my-4 h-[200px] object-cover"
+        className={`w-full my-4 ${variant === "horizontal" ? "h-full" : "h-[200px]"} object-cover`}
       />
-      <section>
+      <section className="w-full">
         <a
           href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
           className="no-underline"
