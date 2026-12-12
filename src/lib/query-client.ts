@@ -51,7 +51,6 @@ export function mediaQueryOptions(mediaId: number) {
     queryKey: ["media", mediaId],
     queryFn: () => retrieveMediaFromID(mediaId),
     enabled: mediaId > 0,
-    retry: false,
   });
 }
 

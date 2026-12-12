@@ -1,13 +1,54 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { mediaQueryOptions } from "@/lib/query-client";
-import { ArticleCardData } from "@/lib/types";
-import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 import Image from "next/image";
+import { useState } from "react";
+import { mediaQueryOptions } from "@/lib/query-client";
+import type { ArticleCardData } from "@/lib/types";
+import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 
 const FALLBACK_IMAGE = "https://picsum.photos/350/200";
 type ARTICLECARD_VARIANTS = "horizontal" | "vertical";
+
+function ArticleImage({
+  featuredMedia,
+  isHorizontal,
+}: {
+  featuredMedia: number;
+  isHorizontal: boolean;
+}) {
+  const hasMedia = featuredMedia > 0;
+  const { data: media, isPending } = useQuery(mediaQueryOptions(featuredMedia));
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+
+  const displayedMedia =
+    media && media.source_url !== failedSource ? media : null;
+
+  const sizeClass = isHorizontal
+    ? "h-[200px] md:h-full max-h-[260px] col-start-1 col-end-2"
+    : "h-[200px]";
+
+  return (
+    <div
+      className={`relative w-full overflow-hidden bg-slate-100 ${sizeClass}`}
+    >
+      {(!hasMedia || !isPending) && (
+        <Image
+          src={displayedMedia?.source_url ?? FALLBACK_IMAGE}
+          width={350}
+          height={200}
+          alt={displayedMedia?.alt_text || "Article image"}
+          onError={() => {
+            if (displayedMedia) {
+              setFailedSource(displayedMedia.source_url);
+            }
+          }}
+          className="h-full w-full object-cover"
+        />
+      )}
+    </div>
+  );
+}
 
 export default function ArticleCard({
   article,
@@ -16,8 +57,6 @@ export default function ArticleCard({
   article: ArticleCardData;
   variant?: ARTICLECARD_VARIANTS;
 }) {
-  const { data: media } = useQuery(mediaQueryOptions(article.featured_media));
-
   const isHorizontal = variant === "horizontal";
 
   return (
@@ -27,13 +66,9 @@ export default function ArticleCard({
         : "min-h-[300px]"
         }`}
     >
-      <Image
-        src={media?.source_url ?? FALLBACK_IMAGE}
-        width={350}
-        height={200}
-        alt={media?.alt_text || "Article image"}
-        className={`w-full object-cover ${isHorizontal ? "h-[200px] md:h-full max-h-[260px] col-start-1 col-end-2" : "h-[200px]"
-          }`}
+      <ArticleImage
+        featuredMedia={article.featured_media}
+        isHorizontal={isHorizontal}
       />
       <section className="w-full col-start-2 col-end-3 flex flex-col space-between">
         <section className="w-full">

@@ -41,8 +41,13 @@ const WPArticleSchema = WPArticleSummarySchema.extend({
 
 const WPMediaSchema = z.object({
   source_url: z.string(),
-  alt_text: z.string(),
-  caption: z.object({ rendered: z.string() }),
+  alt_text: z.string().nullish().transform((v) => v ?? ""),
+  caption: z
+    .object({
+      rendered: z.string().nullish().transform((v) => v ?? ""),
+    })
+    .nullish()
+    .transform((v) => v ?? { rendered: "" }),
 });
 
 const WPTagSchema = z.object({
@@ -378,7 +383,7 @@ export async function retrieveArticlesFromSearch(
   const url = new URL(`${BASE_URL}/posts`);
   url.searchParams.set("search", term);
   url.searchParams.set("orderby", "relevance");
-  url.searchParams.set("page", String(pageOffset + 1));
+  url.searchParams.set("offset", String(pageOffset));
   url.searchParams.set("per_page", String(pageSize));
   url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
 
@@ -387,17 +392,14 @@ export async function retrieveArticlesFromSearch(
     throw new Error(`Could not load search results (${response.status})`);
   }
 
-  const totalPages = parseInt(
-    response.headers.get("X-WP-TotalPages") || "0",
-    10,
-  );
+  const total = parseInt(response.headers.get("X-WP-Total") || "0", 10);
   const parsedData: WPArticleSummaryResponse[] =
     WPArticleSummarySchema.array().parse(await response.json());
   const posts = parsedData.map(wpArticleSummaryToCardData);
 
   return {
     posts: posts.slice(0, pageSize),
-    hasMore: pageOffset < totalPages - 1,
+    hasMore: pageOffset + posts.length < total,
   };
 }
 
