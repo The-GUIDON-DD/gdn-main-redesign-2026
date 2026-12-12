@@ -91,7 +91,7 @@ function SearchContent() {
         >
           <h3 className="text-base">Showing Search Results for:</h3>
           <h1 className="text-4xl font-bold text-[#1c4480] break-words text-center">
-            {hasQuery ? term : "All"}
+            {hasQuery ? '"' + term + '"' : "All"}
           </h1>
         </div>
 
