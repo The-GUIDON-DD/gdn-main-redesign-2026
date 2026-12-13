@@ -20,10 +20,8 @@ export default function LatestArticlesSection({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
         {articles.map((article) => {
-          const categoryChip = chipFromCategory(article.category);
-
           return (
-            <ArticleCard article={article} />
+            <ArticleCard key={article.id} article={article} />
           );
         })}
       </div>
