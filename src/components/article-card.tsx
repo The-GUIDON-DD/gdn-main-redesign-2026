@@ -25,8 +25,8 @@ function ArticleImage({
     media && media.source_url !== failedSource ? media : null;
 
   const sizeClass = isHorizontal
-    ? "h-[200px] md:h-full max-h-[260px] col-start-1 col-end-2"
-    : "h-[200px]";
+    ? "col-start-1 col-end-2 aspect-[163/91]"
+    : "aspect-[411/231]";
 
   return (
     <div
@@ -53,17 +53,19 @@ function ArticleImage({
 export default function ArticleCard({
   article,
   variant = "vertical",
+  withDate = true
 }: {
   article: ArticleCardData;
   variant?: ARTICLECARD_VARIANTS;
+  withDate: boolean;
 }) {
   const isHorizontal = variant === "horizontal";
 
   return (
     <article
       className={`w-full font-sans relative ${isHorizontal
-        ? "min-h-[300px] md:min-h-[300px] grid grid-cols-2 gap-3"
-        : "min-h-[300px]"
+        ? "h-[200px] grid grid-cols-2 gap-3"
+        : "h-[360px]"
         }`}
     >
       <ArticleImage
@@ -76,20 +78,20 @@ export default function ArticleCard({
             href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
             className="no-underline"
           >
-            <h2 className="font-tiempos-headline text-2xl font-bold mb-1">
+            <h2 className={`font-tiempos-headline ${isHorizontal ? "text-md" : "text-2xl"} font-bold mb-1`}>
               {article.title}
             </h2>
           </a>
           <p
-            className="uppercase text-sm my-2"
+            className="uppercase text-xs my-2"
             dangerouslySetInnerHTML={{ __html: bylinesToP(article.authors) }}
           />
-          <p className="text-sm text-[#4c4c4e]">{article.excerpt ?? ""}</p>
+          <p className="text-xs text-[#4c4c4e]">{article.excerpt ?? ""}</p>
         </section>
-        <p
+        {withDate && <p
           className="text-[#4c4c4e] mt-6 uppercase font-bold"
           dangerouslySetInnerHTML={{ __html: formatDate(article.pubDate) }}
-        />
+        />}
       </section>
     </article>
   );
