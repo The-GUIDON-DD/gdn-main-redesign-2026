@@ -57,7 +57,7 @@ export default function ArticleCard({
 }: {
   article: ArticleCardData;
   variant?: ARTICLECARD_VARIANTS;
-  withDate: boolean;
+  withDate?: boolean;
 }) {
   const isHorizontal = variant === "horizontal";
 
@@ -65,20 +65,20 @@ export default function ArticleCard({
     <article
       className={`w-full font-sans relative ${isHorizontal
         ? "h-[200px] grid grid-cols-2 gap-3"
-        : "h-[360px]"
+        : ""
         }`}
     >
       <ArticleImage
         featuredMedia={article.featured_media}
         isHorizontal={isHorizontal}
       />
-      <section className="w-full col-start-2 col-end-3 flex flex-col space-between">
+      <section className={`w-full grow col-start-2 col-end-3 flex flex-col justify-between ${!isHorizontal && "mt-4"}`}>
         <section className="w-full">
           <a
             href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
             className="no-underline"
           >
-            <h2 className={`font-tiempos-headline ${isHorizontal ? "text-md" : "text-2xl"} font-bold mb-1`}>
+            <h2 className={`font-tiempos-headline ${isHorizontal ? "text-md" : "text-xl"} font-bold mb-1 `}>
               {article.title}
             </h2>
           </a>
@@ -89,7 +89,7 @@ export default function ArticleCard({
           <p className="text-xs text-[#4c4c4e]">{article.excerpt ?? ""}</p>
         </section>
         {withDate && <p
-          className="text-[#4c4c4e] mt-6 uppercase font-bold"
+          className="text-[#4c4c4e] mt-6 uppercase font-bold text-xs"
           dangerouslySetInnerHTML={{ __html: formatDate(article.pubDate) }}
         />}
       </section>
