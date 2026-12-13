@@ -4,83 +4,12 @@ import ArticleCard from "../article-card";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import TitleLine from "@/components/title-line";
 import { Button } from "@/components/ui/button";
 import { retrieveCategoryPosts } from "@/lib/fetchers";
-import { mediaQueryOptions } from "@/lib/query-client";
 import type { ArticleCardData, Section } from "@/lib/types";
-import { bylinesToP, chipFromCategory, pubDateLink } from "@/lib/utils";
 
-const LOAD_MORE_PAGE_SIZE = 10;
-const FALLBACK_THUMB = "https://picsum.photos/326/182";
-
-function MoreArticleThumbnail({ featuredMedia }: { featuredMedia: number }) {
-  const hasMedia = featuredMedia > 0;
-  const { data: media, isPending } = useQuery(mediaQueryOptions(featuredMedia));
-  const [failedSource, setFailedSource] = useState<string | null>(null);
-
-  const displayedMedia =
-    media && media.source_url !== failedSource ? media : null;
-
-  return (
-    <div className="relative w-full sm:w-[326px] h-[182px] shrink-0 overflow-hidden bg-[#e9e6e3]">
-      {(!hasMedia || !isPending) && (
-        <Image
-          src={displayedMedia?.source_url ?? FALLBACK_THUMB}
-          alt={displayedMedia?.alt_text || "Article thumbnail"}
-          fill
-          sizes="(max-width: 640px) 100vw, 326px"
-          onError={() => {
-            if (displayedMedia) {
-              setFailedSource(displayedMedia.source_url);
-            }
-          }}
-          className="object-cover"
-        />
-      )}
-    </div>
-  );
-}
-
-function MoreArticleCard({ article }: { article: ArticleCardData }) {
-  const categoryChip = chipFromCategory(article.category);
-
-  return (
-    <article className="flex flex-col sm:flex-row gap-4 items-start w-full">
-      <Link
-        href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
-        className="block group shrink-0 w-full sm:w-auto"
-      >
-        <MoreArticleThumbnail featuredMedia={article.featured_media} />
-      </Link>
-      <div className="flex flex-col gap-2 min-w-0 grow">
-        {categoryChip && <div>{categoryChip}</div>}
-        <Link
-          href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
-          className="group"
-        >
-          <h4 className="font-tiempos-headline font-bold text-base leading-snug text-[#101212] group-hover:text-[#1c4480] transition-colors line-clamp-2">
-            {article.title}
-          </h4>
-        </Link>
-        {article.authors.length > 0 && (
-          <p
-            className="font-roboto uppercase text-xs text-[#101212]"
-            dangerouslySetInnerHTML={{
-              __html: bylinesToP(article.authors),
-            }}
-          />
-        )}
-        {article.excerpt && (
-          <p className="font-roboto text-xs leading-relaxed text-[#101212] line-clamp-3">
-            {article.excerpt}
-          </p>
-        )}
-      </div>
-    </article>
-  );
-}
+const LOAD_MORE_PAGE_SIZE = 6;
 
 export default function MoreArticlesSection({
   initialArticles,
