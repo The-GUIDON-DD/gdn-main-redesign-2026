@@ -18,13 +18,13 @@ import { MenuIcon, XIcon } from "lucide-react";
 const navItems = [{ label: "HOME", href: "/" }];
 
 const sectionItems = [
-  { label: "NEWS", href: "/sections/news" },
-  { label: "BEYOND LOYOLA", href: "/sections/beyond-loyola" },
-  { label: "OPINION", href: "/sections/opinion" },
-  { label: "SPORTS", href: "/sections/sports" },
-  { label: "FEATURES", href: "/sections/features" },
-  { label: "INQUIRY", href: "/sections/inquiry" },
-  { label: "SCITECH", href: "/sections/scitech" },
+  { label: "NEWS", href: "/category/news" },
+  { label: "BEYOND LOYOLA", href: "/category/beyond-loyola" },
+  { label: "OPINION", href: "/category/opinion" },
+  { label: "SPORTS", href: "/category/sports" },
+  { label: "FEATURES", href: "/category/features" },
+  { label: "INQUIRY", href: "/category/inquiry" },
+  { label: "SCITECH", href: "/category/scitech" },
 ];
 
 const specialItems = [

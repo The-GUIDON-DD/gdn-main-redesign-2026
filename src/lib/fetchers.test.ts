@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ARTICLE_CARD_FIELDS,
   retrieveArticleFromSlug,
   retrieveArticlesFromAuthor,
   retrieveArticlesFromSearch,
@@ -8,6 +9,7 @@ import {
   retrieveHomeData,
   retrieveMediaFromID,
   retrieveOtherStaffArticles,
+  retrievePopularPosts,
   retrieveRelatedArticles,
   retrieveTagsFromSearch,
 } from "./fetchers";
@@ -735,5 +737,116 @@ describe("retrieveTagsFromSearch", () => {
     await expect(retrieveTagsFromSearch("missing")).rejects.toThrow(
       "Could not load tags (404)",
     );
+  });
+});
+
+describe("retrievePopularPosts", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  const mockPopularPosts = [
+    {
+      id: 101,
+      title: { rendered: "Popular <em>Post</em> 1" },
+      slug: "popular-post-1",
+      authors: [
+        {
+          term_id: 5,
+          display_name: "Jane Doe",
+          slug: "jane-doe",
+        },
+      ],
+      categories: [Section.BEYONDLOYOLA],
+      featured_media: 201,
+      date: "2026-04-01T08:00:00",
+      excerpt: { rendered: "<p>Popular excerpt</p>" },
+    },
+  ];
+
+  it("throws an error for an invalid section ID before calling fetch", async () => {
+    await expect(retrievePopularPosts(999)).rejects.toThrow(
+      "Invalid category ID: 999",
+    );
+    await expect(retrievePopularPosts(0)).rejects.toThrow(
+      "Invalid category ID: 0",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("fetches top 10 weekly popular posts without a category filter", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockPopularPosts,
+    } as Response);
+
+    const result = await retrievePopularPosts();
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.origin + calledUrl.pathname).toBe(
+      "https://theguidon.com/wp-json/wordpress-popular-posts/v1/popular-posts",
+    );
+    expect(calledUrl.searchParams.get("range")).toBe("last7days");
+    expect(calledUrl.searchParams.get("limit")).toBe("10");
+    expect(calledUrl.searchParams.get("cat")).toBeNull();
+    expect(calledUrl.searchParams.get("_fields")).toBe(
+      ARTICLE_CARD_FIELDS.join(","),
+    );
+    expect(result).toEqual([
+      {
+        id: 101,
+        title: "Popular Post 1",
+        slug: "popular-post-1",
+        authors: [{ id: 5, slug: "jane-doe", display_name: "Jane Doe" }],
+        featured_media: 201,
+        category: Section.BEYONDLOYOLA,
+        categories: [Section.BEYONDLOYOLA],
+        pubDate: "2026-04-01T08:00:00",
+        excerpt: "Popular excerpt",
+      },
+    ]);
+  });
+
+  it("includes cat query param when a valid section ID is provided", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => mockPopularPosts,
+    } as Response);
+
+    await retrievePopularPosts(Section.BEYONDLOYOLA);
+
+    const calledUrl = vi.mocked(fetch).mock.calls[0][0] as URL;
+    expect(calledUrl.searchParams.get("range")).toBe("last7days");
+    expect(calledUrl.searchParams.get("limit")).toBe("10");
+    expect(calledUrl.searchParams.get("cat")).toBe("11");
+  });
+
+  it("throws an error if fetch fails to resolve", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("Network failure"));
+
+    await expect(retrievePopularPosts()).rejects.toThrow("Network failure");
+  });
+
+  it("throws an error if response is not ok", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    } as Response);
+
+    await expect(retrievePopularPosts()).rejects.toThrow(
+      "Could not load popular posts (500)",
+    );
+  });
+
+  it("throws a validation error if payload is malformed", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: "invalid" }],
+    } as Response);
+
+    await expect(retrievePopularPosts()).rejects.toThrow();
   });
 });
