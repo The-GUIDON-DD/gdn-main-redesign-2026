@@ -95,7 +95,7 @@ export default function RootLayout({
                     ].map((item) => (
                       <li key={item}>
                         <NavigationMenuLink
-                          href={`/sections/${item.toLowerCase().replace(/\s+/g, "-")}`}
+                          href={`/category/${item.toLowerCase().replace(/\s+/g, "-")}`}
                           className={menuNoHighlight}
                         >
                           {item}
@@ -237,32 +237,32 @@ export default function RootLayout({
                 <p className="font-bold">Browse</p>
               </li>
               <li>
-                <Link href="/sections/beyond-loyola">
+                <Link href="/category/beyond-loyola">
                   <p>Beyond Loyola</p>
                 </Link>
               </li>
               <li>
-                <Link href="/sections/opinion">
+                <Link href="/category/opinion">
                   <p>Opinion</p>
                 </Link>
               </li>
               <li>
-                <Link href="/sections/sports">
+                <Link href="/category/sports">
                   <p>Sports</p>
                 </Link>
               </li>
               <li>
-                <Link href="/sections/features">
+                <Link href="/category/features">
                   <p>Features</p>
                 </Link>
               </li>
               <li>
-                <Link href="/sections/inquiry">
+                <Link href="/category/inquiry">
                   <p>Inquiry</p>
                 </Link>
               </li>
               <li>
-                <Link href="/sections/scitech">
+                <Link href="/category/scitech">
                   <p>SciTech</p>
                 </Link>
               </li>
