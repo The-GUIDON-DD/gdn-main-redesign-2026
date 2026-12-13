@@ -1,13 +1,14 @@
 import {
   QueryClient,
   defaultShouldDehydrateQuery,
-  isServer,
   queryOptions,
 } from "@tanstack/react-query";
 import {
   retrieveArticleFromSlug,
+  retrieveCategoryPosts,
   retrieveMediaFromID,
   retrieveOtherStaffArticles,
+  retrievePopularPosts,
   retrieveRelatedArticles,
 } from "./fetchers";
 import type { ArticleData } from "./types";
@@ -30,9 +31,6 @@ function makeQueryClient() {
 let browserQueryClient: QueryClient | undefined;
 
 export function getQueryClient() {
-  if (isServer) {
-    return makeQueryClient();
-  }
   if (!browserQueryClient) {
     browserQueryClient = makeQueryClient();
   }
@@ -71,5 +69,23 @@ export function otherStaffArticlesQueryOptions(
   return queryOptions({
     queryKey: ["other-staff-articles", article.id, article.categories, count],
     queryFn: () => retrieveOtherStaffArticles(article, count),
+  });
+}
+
+export function categoryPostsQueryOptions(
+  categoryId: number,
+  pageOffset = 0,
+  pageSize = 14,
+) {
+  return queryOptions({
+    queryKey: ["category-posts", categoryId, pageOffset, pageSize],
+    queryFn: () => retrieveCategoryPosts(categoryId, pageOffset, pageSize),
+  });
+}
+
+export function popularPostsQueryOptions(categoryId?: number) {
+  return queryOptions({
+    queryKey: ["popular-posts", categoryId],
+    queryFn: () => retrievePopularPosts(categoryId),
   });
 }
