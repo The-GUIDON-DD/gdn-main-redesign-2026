@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       new URL("https://picsum.photos/**"),
       new URL("https://theguidon.com/**"),
+      new URL("https://media.theguidon.com/**"),
     ],
   },
 };

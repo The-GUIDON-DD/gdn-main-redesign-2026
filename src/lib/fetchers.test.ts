@@ -664,11 +664,11 @@ describe("retrieveArticlesFromSearch", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("calls the WordPress API with search term, orderby=relevance, and 1-indexed page", async () => {
+  it("calls the WordPress API with search term, orderby=relevance, and offset", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      headers: new Headers({ "X-WP-TotalPages": "3" }),
+      headers: new Headers({ "X-WP-Total": "10" }),
       json: async () => mockApiPosts,
     } as Response);
 
@@ -678,7 +678,7 @@ describe("retrieveArticlesFromSearch", () => {
     expect(calledUrl.pathname.endsWith("/posts")).toBe(true);
     expect(calledUrl.searchParams.get("search")).toBe("ateneo");
     expect(calledUrl.searchParams.get("orderby")).toBe("relevance");
-    expect(calledUrl.searchParams.get("page")).toBe("2");
+    expect(calledUrl.searchParams.get("offset")).toBe("1");
     expect(calledUrl.searchParams.get("per_page")).toBe("5");
     expect(result.posts).toHaveLength(1);
     expect(result.posts[0].title).toBe("Search Result 1");

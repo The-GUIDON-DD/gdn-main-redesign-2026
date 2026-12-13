@@ -1,45 +1,96 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { mediaQueryOptions } from "@/lib/query-client";
-import { ArticleCardData } from "@/lib/types";
-import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 import Image from "next/image";
+import { useState } from "react";
+import { mediaQueryOptions } from "@/lib/query-client";
+import type { ArticleCardData } from "@/lib/types";
+import { bylinesToP, formatDate, pubDateLink } from "@/lib/utils";
 
 const FALLBACK_IMAGE = "https://picsum.photos/350/200";
+type ARTICLECARD_VARIANTS = "horizontal" | "vertical";
 
-export default function ArticleCard({ article }: { article: ArticleCardData }) {
-  const { data: media } = useQuery(mediaQueryOptions(article.featured_media));
+function ArticleImage({
+  featuredMedia,
+  isHorizontal,
+}: {
+  featuredMedia: number;
+  isHorizontal: boolean;
+}) {
+  const hasMedia = featuredMedia > 0;
+  const { data: media, isPending } = useQuery(mediaQueryOptions(featuredMedia));
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+
+  const displayedMedia =
+    media && media.source_url !== failedSource ? media : null;
+
+  const sizeClass = isHorizontal
+    ? "h-[200px] md:h-full max-h-[260px] col-start-1 col-end-2"
+    : "h-[200px]";
 
   return (
-    <article className="w-full font-sans h-[500px] relative">
-      <section></section>
-      <Image
-        src={media?.source_url ?? FALLBACK_IMAGE}
-        width={350}
-        height={200}
-        alt={media?.alt_text || "Article image"}
-        className="w-full my-4 h-[200px] object-cover"
-      />
-      <section>
-        <a
-          href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
-          className="no-underline"
-        >
-          <h2 className="font-tiempos-headline text-2xl font-bold mb-5">
-            {article.title}
-          </h2>
-        </a>
-        <p
-          className="uppercase text-sm my-4"
-          dangerouslySetInnerHTML={{ __html: bylinesToP(article.authors) }}
+    <div
+      className={`relative w-full overflow-hidden bg-slate-100 ${sizeClass}`}
+    >
+      {(!hasMedia || !isPending) && (
+        <Image
+          src={displayedMedia?.source_url ?? FALLBACK_IMAGE}
+          width={350}
+          height={200}
+          alt={displayedMedia?.alt_text || "Article image"}
+          onError={() => {
+            if (displayedMedia) {
+              setFailedSource(displayedMedia.source_url);
+            }
+          }}
+          className="h-full w-full object-cover"
         />
-        <p className="text-sm text-[#4c4c4e]">{article.excerpt ?? ""}</p>
-      </section>
-      <p
-        className="text-[#4c4c4e] mt-6 uppercase font-bold absolute bottom-0"
-        dangerouslySetInnerHTML={{ __html: formatDate(article.pubDate) }}
+      )}
+    </div>
+  );
+}
+
+export default function ArticleCard({
+  article,
+  variant = "vertical",
+}: {
+  article: ArticleCardData;
+  variant?: ARTICLECARD_VARIANTS;
+}) {
+  const isHorizontal = variant === "horizontal";
+
+  return (
+    <article
+      className={`w-full font-sans relative ${isHorizontal
+        ? "min-h-[300px] md:min-h-[300px] grid grid-cols-2 gap-3"
+        : "min-h-[300px]"
+        }`}
+    >
+      <ArticleImage
+        featuredMedia={article.featured_media}
+        isHorizontal={isHorizontal}
       />
+      <section className="w-full col-start-2 col-end-3 flex flex-col space-between">
+        <section className="w-full">
+          <a
+            href={`/${pubDateLink(article.pubDate)}/${article.slug}`}
+            className="no-underline"
+          >
+            <h2 className="font-tiempos-headline text-2xl font-bold mb-1">
+              {article.title}
+            </h2>
+          </a>
+          <p
+            className="uppercase text-sm my-2"
+            dangerouslySetInnerHTML={{ __html: bylinesToP(article.authors) }}
+          />
+          <p className="text-sm text-[#4c4c4e]">{article.excerpt ?? ""}</p>
+        </section>
+        <p
+          className="text-[#4c4c4e] mt-6 uppercase font-bold"
+          dangerouslySetInnerHTML={{ __html: formatDate(article.pubDate) }}
+        />
+      </section>
     </article>
   );
 }
