@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BASE_URL, sectionInfo } from "./constants";
+import { DEFAULT_URL, sectionInfo, TOP_POSTS_URL } from "./constants";
 import type {
   ArticleCardData,
   ArticleData,
@@ -122,7 +122,7 @@ export async function retrieveMediaFromID(id: number): Promise<MediaData> {
     throw new Error(`Invalid media ID: ${id}`);
   }
 
-  const mediaUrl = new URL(`${BASE_URL}/media/${id}`);
+  const mediaUrl = new URL(`${DEFAULT_URL}/media/${id}`);
   mediaUrl.searchParams.set("_fields", "source_url,alt_text,caption.rendered");
 
   const response = await fetch(mediaUrl);
@@ -146,7 +146,7 @@ export async function retrieveArticleFromSlug(
     throw new Error("Article slug is required.");
   }
 
-  const articleUrl = new URL(`${BASE_URL}/posts`);
+  const articleUrl = new URL(`${DEFAULT_URL}/posts`);
   articleUrl.searchParams.set("slug", slug);
   articleUrl.searchParams.set("_fields", ARTICLE_FIELDS.join(","));
 
@@ -180,7 +180,7 @@ export async function retrieveRelatedArticles(
     throw new Error(`Count must be greater than zero: ${count}`);
   }
 
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   if (isValidSectionId(article.category)) {
     url.searchParams.set("categories", String(article.category));
   }
@@ -210,7 +210,7 @@ export async function retrieveOtherStaffArticles(
     throw new Error(`Count must be greater than zero: ${count}`);
   }
 
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   if (article.categories.length > 0) {
     url.searchParams.set("categories_exclude", article.categories.join(","));
   }
@@ -244,7 +244,7 @@ export async function retrieveCategoryPosts(
     throw new Error(`Page size must be greater than zero: ${pageSize}`);
   }
 
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   url.searchParams.set("categories", String(categoryId));
   url.searchParams.set("orderby", "date");
   url.searchParams.set("order", "desc");
@@ -272,7 +272,7 @@ export async function retrieveCategoryPosts(
 }
 
 export async function retrieveHomeData(): Promise<HomeData> {
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   url.searchParams.set("per_page", "7");
   url.searchParams.set("orderby", "date");
   url.searchParams.set("order", "desc");
@@ -302,7 +302,7 @@ export async function retrieveAuthorFromSlug(slug: string): Promise<Author> {
     throw new Error("Author slug is required.");
   }
 
-  const url = new URL(`${BASE_URL}/ppma_author`);
+  const url = new URL(`${DEFAULT_URL}/ppma_author`);
   url.searchParams.set("slug", slug);
   url.searchParams.set("_fields", "id,name,slug");
 
@@ -340,7 +340,7 @@ export async function retrieveArticlesFromAuthor(
     throw new Error(`Page size must be greater than zero: ${pageSize}`);
   }
 
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   // Uses PublishPress Authors Plugin (`ppma_author` query param).
   url.searchParams.set("ppma_author", String(authorId));
   url.searchParams.set("orderby", "date");
@@ -380,7 +380,7 @@ export async function retrieveArticlesFromSearch(
     throw new Error(`Page size must be greater than zero: ${pageSize}`);
   }
 
-  const url = new URL(`${BASE_URL}/posts`);
+  const url = new URL(`${DEFAULT_URL}/posts`);
   url.searchParams.set("search", term);
   url.searchParams.set("orderby", "relevance");
   url.searchParams.set("offset", String(pageOffset));
@@ -404,7 +404,7 @@ export async function retrieveArticlesFromSearch(
 }
 
 export async function retrieveTagsFromSearch(term: string): Promise<Tag[]> {
-  const url = new URL(`${BASE_URL}/tags`);
+  const url = new URL(`${DEFAULT_URL}/tags`);
   url.searchParams.set("search", term);
   url.searchParams.set("hide_empty", "true");
   url.searchParams.set("per_page", "10");
@@ -424,4 +424,30 @@ export async function retrieveTagsFromSearch(term: string): Promise<Tag[]> {
     name: tag.name,
     slug: tag.slug,
   }));
+}
+
+export async function retrievePopularPosts(
+  categoryId?: number,
+): Promise<ArticleCardData[]> {
+  if (categoryId !== undefined && !isValidSectionId(categoryId)) {
+    throw new Error(`Invalid category ID: ${categoryId}`);
+  }
+
+  const url = new URL(`${TOP_POSTS_URL}/popular-posts`);
+  url.searchParams.set("range", "last7days");
+  url.searchParams.set("limit", "10");
+  if (categoryId !== undefined) {
+    url.searchParams.set("cat", String(categoryId));
+  }
+  url.searchParams.set("_fields", ARTICLE_CARD_FIELDS.join(","));
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load popular posts (${response.status})`);
+  }
+
+  const parsedData: WPArticleSummaryResponse[] =
+    WPArticleSummarySchema.array().parse(await response.json());
+
+  return parsedData.map(wpArticleSummaryToCardData);
 }

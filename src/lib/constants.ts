@@ -1,9 +1,14 @@
 import { Section } from "./types";
 
-export const BASE_URL = "https://theguidon.com/wp-json/wp/v2";
+export const BASENAME = "https://theguidon.com/wp-json";
 
-export const TOP_POSTS_URL =
-  "https://theguidon.com/wp-json/wordpress-popular-posts/v1/popular-posts";
+export const DEFAULT_NAMESPACE = "/wp/v2";
+
+export const TOP_POSTS_NAMESPACE = "/wordpress-popular-posts/v1";
+
+export const DEFAULT_URL = `${BASENAME}${DEFAULT_NAMESPACE}`;
+
+export const TOP_POSTS_URL = `${BASENAME}${TOP_POSTS_NAMESPACE}`;
 
 type SectionInfo = {
   name: string;
