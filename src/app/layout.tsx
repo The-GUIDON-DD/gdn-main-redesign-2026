@@ -133,7 +133,7 @@ export default function RootLayout({
 
               <NavigationMenuItem>
                 <NavigationMenuLink
-                  href="/take-the-lede"
+                  href="/contribute"
                   className={menuNoHighlight}
                 >
                   Take the Lede
@@ -202,12 +202,12 @@ export default function RootLayout({
               Form.
             </p>
             <div>
-              <Button
-                variant="default"
+              <Link
+                href="/contribute"
                 className="bg-(--graphic-design-blue) text-white font-bold p-4 rounded-sm"
               >
                 Contribute
-              </Button>
+              </Link>
             </div>
           </section>
         </section>
@@ -272,27 +272,22 @@ export default function RootLayout({
                 <p className="font-bold">More</p>
               </li>
               <li>
-                <Link href="/vantage-magazine">
+                <Link href="https://vantage.theguidon.com">
                   <p>Vantage Magazine</p>
                 </Link>
               </li>
               <li>
-                <Link href="/multimedia">
-                  <p>Multimedia</p>
-                </Link>
-              </li>
-              <li>
-                <Link href="/interactives">
+                <Link href="https://interactives.theguidon.com">
                   <p>Interactives</p>
                 </Link>
               </li>
               <li>
-                <Link href="/archives">
+                <Link href="https://archives.theguidon.com">
                   <p>Archives</p>
                 </Link>
               </li>
               <li>
-                <Link href="/take-the-lede">
+                <Link href="/contribute">
                   <p>Take the Lede</p>
                 </Link>
               </li>
