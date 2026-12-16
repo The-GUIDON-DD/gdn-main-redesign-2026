@@ -43,14 +43,14 @@ export default function OtherArticleSection({
   }
   if (isPending || !data) {
     return (
-      <section className="w-full h-20 flex items-center justify-center">
+      <section className="w-full h-20 flex items-center justify-center my-8">
         <Spinner />
       </section>
     );
   }
 
   return (
-    <section className="flex w-full overflow-x-scroll columns-[30vw] gap-4 mb-8">
+    <section className="flex w-full overflow-x-scroll columns-[30vw] gap-4 my-8">
       {data.map((post: ArticleCardData) => (
         <ArticleCard key={post.id} article={post} />
       ))}
