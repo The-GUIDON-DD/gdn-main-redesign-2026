@@ -1,0 +1,10 @@
+{
+  "/[year]/[month]/[slug]/page": "/[year]/[month]/[slug]",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/category/[section]/page": "/category/[section]",
+  "/contribute/page": "/contribute",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/",
+  "/search/page": "/search"
+}
