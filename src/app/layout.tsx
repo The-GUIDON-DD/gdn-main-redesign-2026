@@ -59,7 +59,7 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col">
-        <header className="w-full h-[116px] py-4 px-12 bg-[#1c4480] text-white flex flex-col items-center font-chivo shadow-[0_0_4px_2px_rgba(0,0,0,0.16)] z-100">
+        <header className="w-full h-[100px] lg:h-[116px] py-4 px-4 md:px-12 bg-[#1c4480] text-white flex flex-col items-center font-chivo shadow-[0_0_4px_2px_rgba(0,0,0,0.16)] z-100">
           <section className="w-full flex flex-nowrap justify-between items-center h-min">
             <SideBar />
             <Image
@@ -67,6 +67,7 @@ export default function RootLayout({
               width={320}
               height={50}
               alt="The GUIDON"
+              className="w-1/2 lg:w-[320px]"
             />
             <SearchIcon />
           </section>
