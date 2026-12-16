@@ -6,6 +6,7 @@ import {
 import {
   retrieveArticleFromSlug,
   retrieveCategoryPosts,
+  retrieveHomeData,
   retrieveMediaFromID,
   retrieveOtherStaffArticles,
   retrievePopularPosts,
@@ -87,5 +88,12 @@ export function popularPostsQueryOptions(categoryId?: number) {
   return queryOptions({
     queryKey: ["popular-posts", categoryId],
     queryFn: () => retrievePopularPosts(categoryId),
+  });
+}
+
+export function homeDataQueryOptions() {
+  return queryOptions({
+    queryKey: ["home-data"],
+    queryFn: () => retrieveHomeData(),
   });
 }
