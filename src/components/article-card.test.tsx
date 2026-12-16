@@ -25,7 +25,10 @@ const baseArticle: ArticleCardData = {
   excerpt: "Test excerpt",
 };
 
-function renderWithClient(article: ArticleCardData) {
+function renderWithClient(
+  article: ArticleCardData,
+  props?: Partial<React.ComponentProps<typeof ArticleCard>>,
+) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -36,7 +39,7 @@ function renderWithClient(article: ArticleCardData) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ArticleCard article={article} />
+      <ArticleCard article={article} {...props} />
     </QueryClientProvider>,
   );
 }
@@ -120,5 +123,18 @@ describe("ArticleCard", () => {
         "https://picsum.photos/350/200",
       );
     });
+  });
+
+  it("renders category chip when showCategoryChip is true", () => {
+    renderWithClient({ ...baseArticle, category: 3 }, { showCategoryChip: true });
+    expect(screen.getByText("News")).toBeTruthy();
+  });
+
+  it("hides excerpt when hideExcerpt is true", () => {
+    renderWithClient(
+      { ...baseArticle, excerpt: "Hidden excerpt text" },
+      { hideExcerpt: true },
+    );
+    expect(screen.queryByText("Hidden excerpt text")).toBeNull();
   });
 });
