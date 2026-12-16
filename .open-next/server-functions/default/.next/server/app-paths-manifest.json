@@ -1,0 +1,10 @@
+{
+  "/[year]/[month]/[slug]/page": "app/[year]/[month]/[slug]/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/category/[section]/page": "app/category/[section]/page.js",
+  "/contribute/page": "app/contribute/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/page": "app/page.js",
+  "/search/page": "app/search/page.js"
+}

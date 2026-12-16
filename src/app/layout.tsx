@@ -202,10 +202,10 @@ export default function RootLayout({
               Click the button below to view our Take the Lede Crowdsourcing
               Form.
             </p>
-            <div>
+            <div className="my-4">
               <Link
                 href="/contribute"
-                className="bg-(--graphic-design-blue) text-white font-bold p-4 rounded-sm"
+                className="bg-(--graphic-design-blue) text-white font-bold p-3 rounded-sm text-sm"
               >
                 Contribute
               </Link>
