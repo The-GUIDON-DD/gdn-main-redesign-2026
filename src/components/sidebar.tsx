@@ -28,10 +28,9 @@ const sectionItems = [
 ];
 
 const specialItems = [
-  { label: "VANTAGE MAGAZINE", href: "/specials/vantage-magazine" },
-  { label: "MULTIMEDIA", href: "/specials/multimedia" },
-  { label: "INTERACTIVES", href: "/specials/interactives" },
-  { label: "ARCHIVE", href: "/specials/archive" },
+  { label: "VANTAGE MAGAZINE", href: "https://vantage.theguidon.com" },
+  { label: "INTERACTIVES", href: "https://interactive.theguidon.com" },
+  { label: "ARCHIVE", href: "https://archives.theguidon.com" },
 ];
 
 export default function SideBar() {
@@ -77,7 +76,7 @@ export default function SideBar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="block py-5 px-4 text-2xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
+                  className="block py-5 px-4 text-xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
                 >
                   {item.label}
                 </Link>
@@ -97,7 +96,7 @@ export default function SideBar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="block px-4 py-5 text-2xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
+                  className="block px-4 py-5 text-xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
                 >
                   {item.label}
                 </Link>
@@ -117,7 +116,7 @@ export default function SideBar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="block px-4 py-5 text-2xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
+                  className="block px-4 py-5 text-xl font-black text-[#101212] tracking-wide hover:text-[#1c4480] transition-colors"
                 >
                   {item.label}
                 </Link>
